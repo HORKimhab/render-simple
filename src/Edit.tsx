@@ -1,0 +1,97 @@
+import { Audio, Video } from "@remotion/media";
+import {
+  AbsoluteFill,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+} from "remotion";
+
+type BoxKey = { f: number; x: number; y: number; w: number; h: number };
+
+export type Box = { id: string; from: number; to: number; keys: BoxKey[] };
+
+export type EditProps = {
+  source: string;
+  audio: string | null;
+  startFrame: number;
+  frames: number;
+  fps: number;
+  width: number;
+  height: number;
+  boxColor: string;
+  cam: number[][];
+  boxes: Box[];
+};
+
+const valueAt = (
+  keys: BoxKey[],
+  frame: number,
+  prop: "x" | "y" | "w" | "h",
+) =>
+  keys.length === 1
+    ? keys[0][prop]
+    : interpolate(
+        frame,
+        keys.map((k) => k.f),
+        keys.map((k) => k[prop]),
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+      );
+
+const Boxes: React.FC<{
+  boxes: Box[];
+  startFrame: number;
+  color: string;
+}> = ({ boxes, startFrame, color }) => {
+  const frame = useCurrentFrame() + startFrame;
+  return boxes
+    .filter((b) => frame >= b.from && frame < b.to)
+    .map((b, i) => (
+      <div
+        key={`${b.id}-${i}`}
+        style={{
+          position: "absolute",
+          left: valueAt(b.keys, frame, "x"),
+          top: valueAt(b.keys, frame, "y"),
+          width: valueAt(b.keys, frame, "w"),
+          height: valueAt(b.keys, frame, "h"),
+          backgroundColor: color,
+        }}
+      />
+    ));
+};
+
+const Camera: React.FC<{
+  cam: number[][];
+  startFrame: number;
+  children: React.ReactNode;
+}> = ({ cam, startFrame, children }) => {
+  const frame = useCurrentFrame() + startFrame;
+  const [zoom, x, y] = cam[Math.min(frame, cam.length - 1)];
+  return (
+    <AbsoluteFill
+      style={{
+        transformOrigin: "0 0",
+        transform: `scale(${zoom}) translate(${-x}px, ${-y}px)`,
+      }}
+    >
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+export const Edit: React.FC<EditProps> = (p) => (
+  <AbsoluteFill style={{ backgroundColor: "black", overflow: "hidden" }}>
+    <Camera cam={p.cam} startFrame={p.startFrame}>
+      <Video
+        src={staticFile(p.source)}
+        trimBefore={p.startFrame}
+        muted
+        style={{ width: p.width, height: p.height }}
+      />
+      <Boxes boxes={p.boxes} startFrame={p.startFrame} color={p.boxColor} />
+    </Camera>
+    {p.audio ? (
+      <Audio src={staticFile(p.audio)} trimBefore={p.startFrame} />
+    ) : null}
+  </AbsoluteFill>
+);

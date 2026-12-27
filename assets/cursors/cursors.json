@@ -1,0 +1,32 @@
+{
+  "hand": {
+    "hotspot": [
+      22,
+      30
+    ]
+  },
+  "ibeam": {
+    "hotspot": [
+      9,
+      25
+    ]
+  },
+  "ibeam-dark": {
+    "hotspot": [
+      14,
+      27
+    ]
+  },
+  "arrow": {
+    "hotspot": [
+      2,
+      2
+    ]
+  },
+  "pointer": {
+    "hotspot": [
+      12,
+      4
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+.venv/
+vendor/
+jobs/*
+!jobs/.gitkeep
+private-terms.txt
+__pycache__/
+.DS_Store
+.env*
+.claude/settings.local.json
+*.mp4
+*.mov
+*.m4v
+*.wav

@@ -1,0 +1,62 @@
+# render-simple
+
+Turns a raw screen recording into a clean one: auto-zoom on the cursor, private information hidden, only your voice in the audio.
+
+## Setup (once)
+
+Needs an Apple Silicon Mac with `ffmpeg`, `node`, and `uv`.
+
+```bash
+git clone https://github.com/HORKimhab/render-simple.git
+cd render-simple
+./setup.sh
+cp -n private-terms.example.txt private-terms.txt
+```
+
+Put your name, company, and private sites in `private-terms.txt`, one per line, so they are always detected. Git ignores this file.
+
+## Use it with Claude Code
+
+```bash
+cd render-simple
+claude
+```
+
+Then type:
+
+```
+/edit-video ~/Desktop/my recording.mp4
+```
+
+Claude edits the whole video and saves it next to the original. To review a 1-minute preview before the full render, add "preview first" after the path. The files are:
+
+- `<name>-edited.mp4`
+- `<name>-preview.mp4` and `<name>-preview-original.wav`, if you asked for a preview
+
+## Use it by hand
+
+```bash
+./render init "~/Desktop/my recording.mp4" --job my-video
+./render analyze my-video
+./render audio my-video
+```
+
+Edit `jobs/my-video/edit.json` (format in `CLAUDE.md`), then:
+
+```bash
+./render plan my-video
+./render preview my-video
+./render check my-video
+./render deliver my-video --open
+```
+
+When you're happy with the preview:
+
+```bash
+./render approve my-video
+./render full my-video
+./render check my-video --target full
+./render deliver my-video --target full --open
+```
+
+`./render list` shows all jobs. Each one keeps an uncensored copy of the video in `jobs/<name>`, so don't share that folder, and delete it when you're done.
