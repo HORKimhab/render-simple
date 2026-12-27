@@ -5,4 +5,4 @@ opencv-python-headless==5.1.0.95
 rapidocr-onnxruntime==1.4.4
 onnxruntime==1.32.0
 sherpa-onnx==2.0.4
-unidecode==1.4.0
+anyascii==0.3.3

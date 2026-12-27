@@ -142,7 +142,7 @@ def report(raw, clean, spans, noises):
 
 def compare_speech(job):
     import sherpa_onnx
-    from unidecode import unidecode
+    from anyascii import anyascii
 
     model = next((VENDOR / "speech").glob("sherpa*"))
     recognizer = sherpa_onnx.OfflineRecognizer.from_omnilingual_asr_ctc(
@@ -154,7 +154,7 @@ def compare_speech(job):
         stream = recognizer.create_stream()
         stream.accept_waveform(16000, part / max(1e-6, np.abs(part).max()) * 0.7)
         recognizer.decode_stream(stream)
-        text = unidecode(stream.result.text).lower()
+        text = anyascii(stream.result.text).lower()
         return "".join(c for c in text if c.isalpha())
 
     spans = read_json(job.need("work/speech.json", "audio"))["speech"]

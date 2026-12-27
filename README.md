@@ -60,3 +60,13 @@ When you're happy with the preview:
 ```
 
 `./render list` shows all jobs. Each one keeps an uncensored copy of the video in `jobs/<name>`, so don't share that folder, and delete it when you're done.
+
+## License
+
+The code in this repo is under the [MIT License](LICENSE). It does not cover the images in `assets/cursors`, which show macOS cursors and may belong to Apple.
+
+`setup.sh` installs other software that keeps its own license, including:
+
+- [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which renders the video: free for individuals, non-profits, and companies with up to 3 employees. Larger companies need a paid Remotion license to use this tool.
+- [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet/blob/main/LICENSE), which cleans the voice: MIT or Apache 2.0.
+- [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr/blob/main/LICENSE), the speech model: Apache 2.0. It is downloaded in the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE) format, also Apache 2.0.
