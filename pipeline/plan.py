@@ -117,10 +117,14 @@ def uncovered(job, boxes):
 def rendered_leaks(job, start, hits):
     cam = read_json(job.work / "plan.json")["cam"]
     allowed = job.edit().get("allow", [])
+    scale_x, scale_y = job.output_width / job.width, job.output_height / job.height
     leaks = []
     for frame, kind, x0, y0, x1, y1 in hits:
         zoom, left, top = cam[frame + start]
-        source = [x0 / zoom + left, y0 / zoom + top, x1 / zoom + left, y1 / zoom + top]
+        source = [
+            x0 / scale_x / zoom + left, y0 / scale_y / zoom + top,
+            x1 / scale_x / zoom + left, y1 / scale_y / zoom + top,
+        ]
         if not is_allowed(job, allowed, frame + start, kind, *source):
             leaks.append((frame, kind))
     return leaks
@@ -136,6 +140,7 @@ def build(job):
         "audio": "clean.wav" if job.meta["audioTrack"] is not None else None,
         "startFrame": 0, "frames": job.frames, "fps": job.fps,
         "width": job.width, "height": job.height,
+        "outputWidth": job.output_width, "outputHeight": job.output_height,
         "boxColor": edit.get("boxColor", "#2b3040"),
         "cam": camera(job, zooms), "boxes": boxes,
     }

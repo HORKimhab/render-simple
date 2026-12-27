@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JOBS = ROOT / "jobs"
 VENDOR = ROOT / "vendor"
+HD_SHORT_SIDE = 1080
 
 
 def fail(message):
@@ -52,6 +53,13 @@ def clock(seconds):
     return f"{int(seconds // 60)}:{seconds % 60:05.2f}"
 
 
+def output_size(width, height):
+    short = min(width, height)
+    if short >= HD_SHORT_SIDE:
+        return width, height
+    return tuple(2 * round(side * HD_SHORT_SIDE / short / 2) for side in (width, height))
+
+
 def loudness(path):
     text = run(
         ["ffmpeg", "-hide_banner", "-i", path, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
@@ -78,6 +86,7 @@ class Job:
         self.frames = self.meta["frames"]
         self.width = self.meta["width"]
         self.height = self.meta["height"]
+        self.output_width, self.output_height = output_size(self.width, self.height)
         self.duration = self.frames / self.fps
 
     def save(self):

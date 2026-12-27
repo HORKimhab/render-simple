@@ -18,6 +18,8 @@ export type EditProps = {
   fps: number;
   width: number;
   height: number;
+  outputWidth: number;
+  outputHeight: number;
   boxColor: string;
   cam: number[][];
   boxes: Box[];
@@ -81,15 +83,25 @@ const Camera: React.FC<{
 
 export const Edit: React.FC<EditProps> = (p) => (
   <AbsoluteFill style={{ backgroundColor: "black", overflow: "hidden" }}>
-    <Camera cam={p.cam} startFrame={p.startFrame}>
-      <Video
-        src={staticFile(p.source)}
-        trimBefore={p.startFrame}
-        muted
-        style={{ width: p.width, height: p.height }}
-      />
-      <Boxes boxes={p.boxes} startFrame={p.startFrame} color={p.boxColor} />
-    </Camera>
+    <div
+      style={{
+        position: "absolute",
+        width: p.width,
+        height: p.height,
+        transformOrigin: "0 0",
+        transform: `scale(${p.outputWidth / p.width}, ${p.outputHeight / p.height})`,
+      }}
+    >
+      <Camera cam={p.cam} startFrame={p.startFrame}>
+        <Video
+          src={staticFile(p.source)}
+          trimBefore={p.startFrame}
+          muted
+          style={{ width: p.width, height: p.height }}
+        />
+        <Boxes boxes={p.boxes} startFrame={p.startFrame} color={p.boxColor} />
+      </Camera>
+    </div>
     {p.audio ? (
       <Audio src={staticFile(p.audio)} trimBefore={p.startFrame} />
     ) : null}

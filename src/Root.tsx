@@ -9,6 +9,8 @@ const defaultProps: EditProps = {
   fps: 60,
   width: 1920,
   height: 1080,
+  outputWidth: 1920,
+  outputHeight: 1080,
   boxColor: "#2b3040",
   cam: [[1, 0, 0]],
   boxes: [],
@@ -26,8 +28,8 @@ export const Root: React.FC = () => (
     calculateMetadata={({ props }) => ({
       durationInFrames: props.frames,
       fps: props.fps,
-      width: props.width,
-      height: props.height,
+      width: props.outputWidth,
+      height: props.outputHeight,
     })}
   />
 );

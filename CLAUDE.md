@@ -16,7 +16,7 @@ Edits screen recordings: zooms to follow the cursor, hides private information w
 
 ## Workflow
 
-1. `./render init "<video>"` prints the job name, size, fps, duration, and audio tracks. With several tracks, choose the microphone with `./render track <job> <index>`. Use `none` for a recording without speech.
+1. `./render init "<video>"` prints the job name, source size, output size, fps, duration, and audio tracks. With several tracks, choose the microphone with `./render track <job> <index>`. Use `none` for a recording without speech.
 2. Run `analyze` and `audio` in the background. A 3-minute video takes about 5 minutes to analyze.
 3. Read `work/suggestions.json` and every `work/overview-*.jpg` (one frame per second).
 4. Fill in `edit.json`: start from the suggestions, then correct them. Merge duplicate boxes that cover the same item.
@@ -32,11 +32,13 @@ Edits screen recordings: zooms to follow the cursor, hides private information w
 
 Do steps 1-7 for the whole video, then `full <job> --skip-preview` (in the background) and `check --target full`. Look at `sheet <job> <start> <end> --of full` for each zoom change and box edge, fix problems and render again, then `deliver --target full --open`. Nobody reviews a preview here, so check every box edge. `check` ignores items in `allow`, so look at those areas frame by frame.
 
+The output is at least 1080p: if the source's short side is below 1080 px, `preview` and `full` scale it up to 1080 with the same aspect ratio. Larger sources keep their size. Scaling up adds no detail.
+
 `full` takes about 2-3x the video's length. After changing `keepSpeech` or `muteSpeech`, run `audio` again before rendering.
 
 ## edit.json
 
-Times are seconds in the original video. Positions are pixels in the source frame, before zoom. See `examples/python-setup.edit.json`, an approved edit.
+Times are seconds in the original video. Positions are pixels in the source frame, before zoom and before scaling to the output size. See `examples/python-setup.edit.json`, an approved edit.
 
 ```json
 {
@@ -91,5 +93,5 @@ Times are seconds in the original video. Positions are pixels in the source fram
 
 - `pipeline/cli.py` has the commands, `track.py` the cursor and screen changes, `sensitive.py` the text scan, `audio.py` the voice cleanup, `plan.py` the camera path and boxes. `src/Edit.tsx` is the Remotion composition.
 - No comments or docstrings in code.
-- After changes, run `npm run typecheck`, and test with a short preview: `./render preview <job> --start 20 --length 10`.
+- After changes, run `npm run typecheck` and `.venv/bin/python -m unittest discover tests` (needs `./setup.sh`, renders short generated clips), and test with a short preview: `./render preview <job> --start 20 --length 10`.
 - Audio levels and gate settings in `audio.py` come from an approved video. Change them only if the user asks for a different sound.
