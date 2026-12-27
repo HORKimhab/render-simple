@@ -92,6 +92,7 @@ class OutputSize(unittest.TestCase):
             (1920, 1080): (1920, 1080),
             (2560, 1440): (2560, 1440),
             (3024, 1964): (3024, 1964),
+            (2561, 1441): (2560, 1440),
         }.items():
             with self.subTest(source=source):
                 self.assertEqual(output_size(*source), expected)

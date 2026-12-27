@@ -56,7 +56,7 @@ def clock(seconds):
 def output_size(width, height):
     short = min(width, height)
     if short >= HD_SHORT_SIDE:
-        return width, height
+        return width // 2 * 2, height // 2 * 2
     return tuple(2 * round(side * HD_SHORT_SIDE / short / 2) for side in (width, height))
 
 
