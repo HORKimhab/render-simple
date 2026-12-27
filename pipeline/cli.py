@@ -7,7 +7,7 @@ import audio
 import plan as planner
 import sensitive
 import track
-from common import JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, probe, read_json, run, sha256, slug, write_json
+from common import JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, output_size, probe, read_json, run, sha256, slug, write_json
 
 EMPTY_EDIT = {"zooms": [], "boxes": [], "allow": [], "keepSpeech": [], "muteSpeech": []}
 
@@ -52,6 +52,7 @@ def init(a):
     })
     write_json(folder / "edit.json", EMPTY_EDIT)
     print(f"job: {name}\nvideo: {used['width']}x{used['height']}, {float(fps):g} fps, {clock(frames / float(fps))}")
+    print("output: {}x{}".format(*output_size(used["width"], used["height"])))
     for i, s in enumerate(sounds):
         volume, _ = loudness_of_track(source, i)
         title = s.get("tags", {}).get("title") or s.get("tags", {}).get("handler_name", "")
@@ -192,7 +193,7 @@ def check(a):
     frames = job.meta["previewFrames"] if a.target == "preview" else job.frames
     problems = []
     stream = next(s for s in probe(path)["streams"] if s["codec_type"] == "video")
-    if int(stream["nb_frames"]) != frames or (stream["width"], stream["height"]) != (job.width, job.height):
+    if int(stream["nb_frames"]) != frames or (stream["width"], stream["height"]) != (job.output_width, job.output_height):
         problems.append("frame count or size is wrong")
     if job.meta["audioTrack"] is not None:
         integrated, peak = loudness(path)

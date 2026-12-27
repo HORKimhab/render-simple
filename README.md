@@ -28,7 +28,7 @@ Then type:
 /edit-video ~/Desktop/my recording.mp4
 ```
 
-Claude edits the whole video and saves it next to the original. To review a 1-minute preview before the full render, add "preview first" after the path. The files are:
+Claude edits the whole video and saves it next to the original. The result is at least 1080p: smaller recordings are scaled up, larger ones keep their size. Record at 1080p or higher for the sharpest result. To review a 1-minute preview before the full render, add "preview first" after the path. The files are:
 
 - `<name>-edited.mp4`
 - `<name>-preview.mp4` and `<name>-preview-original.wav`, if you asked for a preview
