@@ -40,6 +40,9 @@ const valueAt = (
         { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
       );
 
+const cameraAt = (cam: number[][], frame: number) =>
+  cam[Math.min(frame, cam.length - 1)];
+
 const Boxes: React.FC<{
   boxes: Box[];
   startFrame: number;
@@ -69,7 +72,7 @@ const Camera: React.FC<{
   children: React.ReactNode;
 }> = ({ cam, startFrame, children }) => {
   const frame = useCurrentFrame() + startFrame;
-  const [zoom, x, y] = cam[Math.min(frame, cam.length - 1)];
+  const [zoom, x, y] = cameraAt(cam, frame);
   return (
     <AbsoluteFill
       style={{
@@ -84,7 +87,7 @@ const Camera: React.FC<{
 
 const Recording: React.FC<EditProps> = (p) => {
   const frame = useCurrentFrame() + p.startFrame;
-  const [zoom] = p.cam[Math.min(frame, p.cam.length - 1)];
+  const [zoom] = cameraAt(p.cam, frame);
   const source = p.zoomSource && zoom > 1 ? p.zoomSource : p.source;
   return (
     <Video

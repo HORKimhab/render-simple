@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 from common import Job, output_size, sharp_zoom
 from plan import rendered_leaks
 from track import suggest_zooms
+from upscale import make_zoom_source
 
 BOX_BGR = (64, 48, 43)
 EMAIL = {"x": 180, "y": 360, "w": 560, "h": 80}
@@ -80,6 +81,7 @@ class HdOutput(RenderTest):
             "boxes": [{"id": "email", "start": 0, "end": 3, **EMAIL}],
         })
         recording.render()
+        self.assertTrue((recording.dir / "public" / "upscaled.mp4").exists())
         self.assertEqual(recording.frame(0.5).shape[:2], (1080, 1920))
         self.assert_box_edges(recording.frame(0.5), 264, 534, 1116, 666)
         self.assert_box_edges(recording.frame(2), 330, 532.5, 1395, 697.5)
@@ -188,6 +190,10 @@ class SoftZoomWarnings(unittest.TestCase):
         self.assertEqual(plan.count("SOFT zoom"), 2)
         self.assertIn("largest sharp zoom is 1x", plan)
 
+    def test_source_barely_above_1080p_is_warned_too(self):
+        init, _ = self.reports(1922, 1082)
+        self.assertIn("WARNING", init)
+
     def test_larger_source_is_warned_only_above_its_limit(self):
         init, plan = self.reports(2560, 1440)
         self.assertIn("output: 1920x1080", init)
@@ -208,7 +214,7 @@ class SuggestedZooms(unittest.TestCase):
         for (width, height), expected in {
             (1280, 720): 1.35,
             (1920, 1080): 1.35,
-            (2560, 1440): 1.35,
+            (2560, 1440): 1.33,
             (2880, 1620): 1.5,
             (3840, 2160): 1.6,
         }.items():
@@ -223,11 +229,40 @@ class SuggestedZooms(unittest.TestCase):
                 self.assertEqual([z["zoom"] for z in suggest_zooms(Job(folder.name))], [expected])
 
 
+class UpscaledCopy(unittest.TestCase):
+    def job(self, size, *trim):
+        folder = ROOT / "jobs" / f"test-{uuid.uuid4().hex[:8]}"
+        self.addCleanup(shutil.rmtree, folder)
+        (folder / "public").mkdir(parents=True)
+        source = folder / "public" / "source.mp4"
+        whole = folder / "whole.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={size[0]}x{size[1]}:rate=30:duration=2",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-g", "60", "-pix_fmt", "yuv420p", whole], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", *trim, "-i", whole, "-c", "copy", source], check=True)
+        (folder / "job.json").write_text(json.dumps(
+            {"fps": "30", "frames": 60, "width": size[0], "height": size[1], "output": "1080p"}))
+        return Job(folder.name)
+
+    def test_long_shapes_are_upscaled_as_far_as_the_size_limit_allows(self):
+        job = self.job((1080, 2340))
+        self.assertEqual(make_zoom_source(job, [[1.35, 0, 0]]), "upscaled.mp4")
+        copy = cv2.VideoCapture(str(job.public / "upscaled.mp4"))
+        size = copy.get(cv2.CAP_PROP_FRAME_WIDTH), copy.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        copy.release()
+        self.assertEqual(size, (1890, 4096))
+
+    def test_a_copy_with_different_frames_is_dropped_and_the_source_is_used(self):
+        job = self.job((1920, 1080), "-ss", "0.5")
+        self.assertIsNone(make_zoom_source(job, [[1.35, 0, 0]]))
+        self.assertEqual([p.name for p in job.public.iterdir()], ["source.mp4"])
+
+
 class LeakCheck(unittest.TestCase):
     def test_visible_text_in_a_scaled_video_is_a_leak_unless_allowed_there(self):
         allow = {"kind": "email", "start": 0, "end": 3, **EMAIL}
         recording = Recording(self, 1280, 720, {"allow": [allow]})
         recording.render()
+        self.assertFalse((recording.dir / "public" / "upscaled.mp4").exists())
         self.assertIn("PASSED", recording.check())
         recording.write_edit({"allow": [allow | {"y": 100}]})
         self.assertIn("possible leaks", recording.check())

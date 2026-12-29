@@ -11,7 +11,7 @@ BLOCK = 16
 CHANGED_BLOCKS = 20
 MIN_KEY_GAP = 3
 CONFIDENT = 0.74
-MIN_SUGGESTED_ZOOM = 1.35
+SOFT_SUGGESTED_ZOOM = 1.35
 MAX_SUGGESTED_ZOOM = 1.6
 
 
@@ -88,7 +88,7 @@ def confident_points(job):
 
 
 def suggest_zooms(job):
-    zoom = math.floor(min(MAX_SUGGESTED_ZOOM, max(MIN_SUGGESTED_ZOOM, job.sharp_zoom)) * 100) / 100
+    zoom = math.floor(min(MAX_SUGGESTED_ZOOM, job.sharp_zoom if job.sharp_zoom >= 1.25 else SOFT_SUGGESTED_ZOOM) * 100) / 100
     points = confident_points(job)
     reach = 0.006 * job.width
     active = [

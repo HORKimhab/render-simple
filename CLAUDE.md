@@ -36,7 +36,7 @@ The output's short side is 1080 px, with the source's aspect ratio. Smaller sour
 
 A zoom is fully sharp up to `source width / output width`: 1x for a 1080p source, 1.33x for 1440p, 1.5x for 1620p, 2x for 4K. The real fix for soft zooms is to record and export at the screen's full resolution, 4K if possible, and pass that file.
 
-For sources up to 1080p with zooms, `preview` and `full` first make an upscaled, lightly sharpened copy of the whole video (`public/upscaled.mp4`, about 0.8x the video's length) and use it for the zoomed frames only. Text gets clearer, but no detail is restored. `stills` skips this, so its zooms look softer than the final video.
+For sources up to 1080p with zooms, `preview` and `full` first make an upscaled, lightly sharpened copy of the whole video (`public/upscaled.mp4`, takes about 0.8x the video's length and roughly 1.5x the source's disk space) and use it for the zoomed frames only. Text gets clearer, but no detail is restored. Without enough free disk space, the render says so and uses the source. `stills` skips this, so its zooms look softer than the final video.
 
 `full` takes about 2-3x the video's length, and up to 5x when most of a 1080p source is zoomed. After changing `keepSpeech` or `muteSpeech`, run `audio` again before rendering.
 

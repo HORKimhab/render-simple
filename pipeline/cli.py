@@ -8,7 +8,7 @@ import plan as planner
 import sensitive
 import track
 import upscale
-from common import HD_SHORT_SIDE, JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, output_size, probe, read_json, run, sha256, sharp_zoom, slug, write_json, zoom_text
+from common import HD_SHORT_SIDE, JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, probe, read_json, run, sha256, slug, write_json, zoom_text
 
 EMPTY_EDIT = {"zooms": [], "boxes": [], "allow": [], "keepSpeech": [], "muteSpeech": []}
 
@@ -53,11 +53,10 @@ def init(a):
     })
     write_json(folder / "edit.json", EMPTY_EDIT)
     print(f"job: {name}\nvideo: {used['width']}x{used['height']}, {float(fps):g} fps, {clock(frames / float(fps))}")
-    print("output: {}x{}".format(*output_size(used["width"], used["height"], a.output)))
-    limit = sharp_zoom(used["width"], used["height"], a.output)
-    print(f"largest sharp zoom: {zoom_text(limit)}")
-    if limit <= 1:
-        fix = "use --output 1080p" if min(used["width"], used["height"]) > HD_SHORT_SIDE else "record and export at a higher resolution, 4K if possible"
+    job = Job(name)
+    print(f"output: {job.output_width}x{job.output_height}\nlargest sharp zoom: {zoom_text(job.sharp_zoom)}")
+    if job.sharp_zoom < 1.01:
+        fix = "use --output 1080p" if min(job.width, job.height) > HD_SHORT_SIDE else "record and export at a higher resolution, 4K if possible"
         print(f"WARNING: every zoom will look soft. For sharp zooms, {fix}")
     for i, s in enumerate(sounds):
         volume, _ = loudness_of_track(source, i)
@@ -157,7 +156,7 @@ def render(job, target, start, frames):
         fail(f"{len(leaks)} detected items are still visible in this range. Cover them in edit.json, or add them to allow")
     if job.meta["audioTrack"] is not None:
         job.need("public/clean.wav", "audio")
-    props |= {"startFrame": start, "frames": frames, "zoomSource": upscale.zoom_source(job, props["cam"][start:last])}
+    props |= {"startFrame": start, "frames": frames, "zoomSource": upscale.make_zoom_source(job, props["cam"][start:last])}
     remotion(job, "render", target, props, "--codec=h264", "--crf=17", "--jpeg-quality=95",
              "--color-space=bt709", "--audio-codec=aac", "--audio-bitrate=320k", "--concurrency=6")
     print(f"rendered {target}")
