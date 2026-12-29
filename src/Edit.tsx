@@ -12,6 +12,7 @@ export type Box = { id: string; from: number; to: number; keys: BoxKey[] };
 
 export type EditProps = {
   source: string;
+  zoomSource: string | null;
   audio: string | null;
   startFrame: number;
   frames: number;
@@ -38,6 +39,9 @@ const valueAt = (
         keys.map((k) => k[prop]),
         { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
       );
+
+const cameraAt = (cam: number[][], frame: number) =>
+  cam[Math.min(frame, cam.length - 1)];
 
 const Boxes: React.FC<{
   boxes: Box[];
@@ -68,7 +72,7 @@ const Camera: React.FC<{
   children: React.ReactNode;
 }> = ({ cam, startFrame, children }) => {
   const frame = useCurrentFrame() + startFrame;
-  const [zoom, x, y] = cam[Math.min(frame, cam.length - 1)];
+  const [zoom, x, y] = cameraAt(cam, frame);
   return (
     <AbsoluteFill
       style={{
@@ -78,6 +82,21 @@ const Camera: React.FC<{
     >
       {children}
     </AbsoluteFill>
+  );
+};
+
+const Recording: React.FC<EditProps> = (p) => {
+  const frame = useCurrentFrame() + p.startFrame;
+  const [zoom] = cameraAt(p.cam, frame);
+  const source = p.zoomSource && zoom > 1 ? p.zoomSource : p.source;
+  return (
+    <Video
+      key={source}
+      src={staticFile(source)}
+      trimBefore={p.startFrame}
+      muted
+      style={{ width: p.width, height: p.height }}
+    />
   );
 };
 
@@ -93,12 +112,7 @@ export const Edit: React.FC<EditProps> = (p) => (
       }}
     >
       <Camera cam={p.cam} startFrame={p.startFrame}>
-        <Video
-          src={staticFile(p.source)}
-          trimBefore={p.startFrame}
-          muted
-          style={{ width: p.width, height: p.height }}
-        />
+        <Recording {...p} />
         <Boxes boxes={p.boxes} startFrame={p.startFrame} color={p.boxColor} />
       </Camera>
     </div>

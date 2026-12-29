@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 
-from common import clock, fail, read_json, write_json
+from common import clock, fail, read_json, write_json, zoom_text
 from track import confident_points
 
 EASE = 0.5
@@ -136,7 +136,7 @@ def build(job):
     check_zooms(job, zooms)
     boxes = [expand_box(job, b) for b in edit["boxes"]]
     plan = {
-        "source": "source.mp4",
+        "source": "source.mp4", "zoomSource": None,
         "audio": "clean.wav" if job.meta["audioTrack"] is not None else None,
         "startFrame": 0, "frames": job.frames, "fps": job.fps,
         "width": job.width, "height": job.height,
@@ -145,6 +145,9 @@ def build(job):
         "cam": camera(job, zooms), "boxes": boxes,
     }
     write_json(job.work / "plan.json", plan, indent=None)
+    for z in zooms:
+        if z["zoom"] > job.sharp_zoom:
+            print(f"  SOFT zoom {clock(z['start'])}-{clock(z['end'])}: {z['zoom']}x, largest sharp zoom is {zoom_text(job.sharp_zoom)}")
     leaks = uncovered(job, boxes)
     print(f"plan: {len(zooms)} zooms, {len(boxes)} boxes, {len(leaks)} detected items still visible")
     for frame, kind, x0, y0, x1, y1 in leaks[:20]:

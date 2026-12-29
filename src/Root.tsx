@@ -3,6 +3,7 @@ import { Edit, EditProps } from "./Edit";
 
 const defaultProps: EditProps = {
   source: "source.mp4",
+  zoomSource: null,
   audio: null,
   startFrame: 0,
   frames: 60,
