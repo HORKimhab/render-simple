@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -53,11 +54,20 @@ def clock(seconds):
     return f"{int(seconds // 60)}:{seconds % 60:05.2f}"
 
 
-def output_size(width, height):
+def output_size(width, height, output):
     short = min(width, height)
-    if short >= HD_SHORT_SIDE:
+    if output == "source" and short >= HD_SHORT_SIDE:
         return width // 2 * 2, height // 2 * 2
     return tuple(2 * round(side * HD_SHORT_SIDE / short / 2) for side in (width, height))
+
+
+def sharp_zoom(width, height, output):
+    output_width, output_height = output_size(width, height, output)
+    return min(width / output_width, height / output_height)
+
+
+def zoom_text(limit):
+    return f"{math.floor(limit * 100) / 100:g}x" if limit >= 1 else "none"
 
 
 def loudness(path):
@@ -86,7 +96,9 @@ class Job:
         self.frames = self.meta["frames"]
         self.width = self.meta["width"]
         self.height = self.meta["height"]
-        self.output_width, self.output_height = output_size(self.width, self.height)
+        output = self.meta.get("output", "source")
+        self.output_width, self.output_height = output_size(self.width, self.height, output)
+        self.sharp_zoom = sharp_zoom(self.width, self.height, output)
         self.duration = self.frames / self.fps
 
     def save(self):

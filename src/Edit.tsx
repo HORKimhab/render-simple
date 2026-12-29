@@ -12,6 +12,7 @@ export type Box = { id: string; from: number; to: number; keys: BoxKey[] };
 
 export type EditProps = {
   source: string;
+  zoomSource: string | null;
   audio: string | null;
   startFrame: number;
   frames: number;
@@ -81,6 +82,21 @@ const Camera: React.FC<{
   );
 };
 
+const Recording: React.FC<EditProps> = (p) => {
+  const frame = useCurrentFrame() + p.startFrame;
+  const [zoom] = p.cam[Math.min(frame, p.cam.length - 1)];
+  const source = p.zoomSource && zoom > 1 ? p.zoomSource : p.source;
+  return (
+    <Video
+      key={source}
+      src={staticFile(source)}
+      trimBefore={p.startFrame}
+      muted
+      style={{ width: p.width, height: p.height }}
+    />
+  );
+};
+
 export const Edit: React.FC<EditProps> = (p) => (
   <AbsoluteFill style={{ backgroundColor: "black", overflow: "hidden" }}>
     <div
@@ -93,12 +109,7 @@ export const Edit: React.FC<EditProps> = (p) => (
       }}
     >
       <Camera cam={p.cam} startFrame={p.startFrame}>
-        <Video
-          src={staticFile(p.source)}
-          trimBefore={p.startFrame}
-          muted
-          style={{ width: p.width, height: p.height }}
-        />
+        <Recording {...p} />
         <Boxes boxes={p.boxes} startFrame={p.startFrame} color={p.boxColor} />
       </Camera>
     </div>

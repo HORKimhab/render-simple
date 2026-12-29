@@ -7,7 +7,8 @@ import audio
 import plan as planner
 import sensitive
 import track
-from common import JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, output_size, probe, read_json, run, sha256, slug, write_json
+import upscale
+from common import HD_SHORT_SIDE, JOBS, ROOT, Job, clock, fail, ffmpeg, loudness, output_size, probe, read_json, run, sha256, sharp_zoom, slug, write_json, zoom_text
 
 EMPTY_EDIT = {"zooms": [], "boxes": [], "allow": [], "keepSpeech": [], "muteSpeech": []}
 
@@ -48,11 +49,16 @@ def init(a):
     write_json(folder / "job.json", {
         "original": str(source), "sha256": sha256(source), "fps": str(fps), "frames": frames,
         "width": used["width"], "height": used["height"],
-        "audioTrack": 0 if sounds else None, "audioTracks": len(sounds), "approved": False,
+        "output": a.output, "audioTrack": 0 if sounds else None, "audioTracks": len(sounds), "approved": False,
     })
     write_json(folder / "edit.json", EMPTY_EDIT)
     print(f"job: {name}\nvideo: {used['width']}x{used['height']}, {float(fps):g} fps, {clock(frames / float(fps))}")
-    print("output: {}x{}".format(*output_size(used["width"], used["height"])))
+    print("output: {}x{}".format(*output_size(used["width"], used["height"], a.output)))
+    limit = sharp_zoom(used["width"], used["height"], a.output)
+    print(f"largest sharp zoom: {zoom_text(limit)}")
+    if limit <= 1:
+        fix = "use --output 1080p" if min(used["width"], used["height"]) > HD_SHORT_SIDE else "record and export at a higher resolution, 4K if possible"
+        print(f"WARNING: every zoom will look soft. For sharp zooms, {fix}")
     for i, s in enumerate(sounds):
         volume, _ = loudness_of_track(source, i)
         title = s.get("tags", {}).get("title") or s.get("tags", {}).get("handler_name", "")
@@ -151,7 +157,7 @@ def render(job, target, start, frames):
         fail(f"{len(leaks)} detected items are still visible in this range. Cover them in edit.json, or add them to allow")
     if job.meta["audioTrack"] is not None:
         job.need("public/clean.wav", "audio")
-    props |= {"startFrame": start, "frames": frames}
+    props |= {"startFrame": start, "frames": frames, "zoomSource": upscale.zoom_source(job, props["cam"][start:last])}
     remotion(job, "render", target, props, "--codec=h264", "--crf=17", "--jpeg-quality=95",
              "--color-space=bt709", "--audio-codec=aac", "--audio-bitrate=320k", "--concurrency=6")
     print(f"rendered {target}")
@@ -274,6 +280,8 @@ def main():
     p = add("init", init, "create a job from a video", job=False)
     p.add_argument("video")
     p.add_argument("--job")
+    p.add_argument("--output", choices=["1080p", "source"], default="1080p",
+                   help="1080p keeps zooms sharp for larger sources, source keeps the size of larger sources")
     add("list", list_jobs, "list jobs", job=False)
     add("track", choose_track, "choose the microphone track, or none").add_argument("index")
     add("analyze", analyze, "track the cursor and find sensitive text")

@@ -1,3 +1,4 @@
+import math
 from concurrent.futures import ProcessPoolExecutor
 
 import cv2
@@ -10,6 +11,8 @@ BLOCK = 16
 CHANGED_BLOCKS = 20
 MIN_KEY_GAP = 3
 CONFIDENT = 0.74
+MIN_SUGGESTED_ZOOM = 1.35
+MAX_SUGGESTED_ZOOM = 1.6
 
 
 def load_cursors():
@@ -84,7 +87,8 @@ def confident_points(job):
     return [(p[0], p[3], p[4]) for p in data["points"] if p[1] >= CONFIDENT]
 
 
-def suggest_zooms(job, zoom=1.6):
+def suggest_zooms(job):
+    zoom = math.floor(min(MAX_SUGGESTED_ZOOM, max(MIN_SUGGESTED_ZOOM, job.sharp_zoom)) * 100) / 100
     points = confident_points(job)
     reach = 0.006 * job.width
     active = [
